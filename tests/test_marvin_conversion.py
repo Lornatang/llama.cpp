@@ -235,7 +235,7 @@ class TestMarvinPackedVisionConversion(unittest.TestCase):
             norms = {"blocks.0.norm1": 32, "blocks.0.norm2": 32, "merger.norm": 32}
             position_name = "pos_embed.weight"
         else:
-            vision.update(model_type="minicpmv4_7_vision", num_hidden_layers=1, num_attention_heads=4,
+            vision.update(model_type="minicpmv4_7_vision", num_hidden_layers=1, num_attention_heads=4, num_channels=3,
                           insert_layer_id=0, image_size=64, layer_norm_eps=1e-6, window_kernel_size=[2, 2])
             processor.update(scale_resolution=64, downsample_mode="16x", slice_mode=False)
             matrices = {"embeddings.patch_embedding": (32, 3, 16, 16), "encoder.layers.0.mlp.fc1": (64, 32),
@@ -248,7 +248,7 @@ class TestMarvinPackedVisionConversion(unittest.TestCase):
 
         width = vision.get("out_hidden_size", vision["hidden_size"])
         config = {"architectures": [architecture], "model_type": f"marvin_{variant.lower()}", "hidden_size": 32,
-                  "mm_hidden_size": width, "mm_projector_type": f"mlp{depth}x_gelu" if depth else "identity",
+                  "mm_hidden_size": width, "mm_projector_type": f" MLP{depth}X_GELU " if depth else "identity",
                   "mm_vision_config": vision}
         (directory / "config.json").write_text(json.dumps(config), encoding="utf-8")
         (directory / "preprocessor_config.json").write_text(json.dumps(processor), encoding="utf-8")

@@ -1335,7 +1335,6 @@ struct mtmd_model {
     ggml_tensor * mobilenet_stem_norm_w = nullptr;
     ggml_tensor * mm_post_proj_norm_w = nullptr;
 
-
     // Multi-Scale Fusion Adapter (MSFA) components
     ggml_tensor * msfa_concat_conv_w = nullptr;
     ggml_tensor * msfa_concat_norm_w = nullptr;

@@ -464,8 +464,8 @@ private:
         };
 
         // Main resampling logic using separable two-pass approach
-        const int src_width     = img.get_size().width;
-        const int src_height    = img.get_size().height;
+        const int src_width  = img.get_size().width;
+        const int src_height = img.get_size().height;
 
         // sanity check on the target size
         if (target_width <= 0 || target_width > 65536 || target_height <= 0 || target_height > 65536) {
@@ -473,8 +473,8 @@ private:
                                      std::to_string(target_height) + " is out of range (max 65536)");
         }
 
-        bool need_horizontal = target_width != src_width;
-        bool need_vertical = target_height != src_height;
+        bool need_horizontal = (target_width != src_width);
+        bool need_vertical = (target_height != src_height);
 
         // Precompute filter coefficients for both dimensions
         std::vector<int> bounds_horiz, bounds_vert;

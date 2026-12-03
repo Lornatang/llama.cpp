@@ -80,7 +80,7 @@ class MarvinVisionModel(MmprojModel):
         return None
 
     def prepare_tensors(self):
-        projector = self.global_config.get("mm_projector_type", "linear")
+        projector = str(self.global_config.get("mm_projector_type", "linear")).strip().lower()
         width = self.global_config.get("mm_hidden_size")
         if type(width) is not int or width <= 0 or width != self.vision_output_width():
             raise ValueError("Marvin mm_hidden_size must match the native vision output width.")
@@ -88,31 +88,22 @@ class MarvinVisionModel(MmprojModel):
             layers = []
         elif projector == "linear":
             layers = [self._projector]
-        elif (match := re.fullmatch(r"mlp([1-9][0-9]*)x_gelu", projector)) and int(match[1]) <= 64:
-            layers = [f"{self._projector}{2 * i}." for i in range(int(match[1]))]
+        elif match := re.fullmatch(r"mlp(\d+)x_gelu", projector):
+            depth = int(match[1])
+            if not 1 <= depth <= 64:
+                raise ValueError("Marvin projector depth must be between 1 and 64.")
+            layers = [f"{self._projector}{2 * i}." for i in range(depth)]
         else:
             raise ValueError("Unsupported Marvin projector or mismatched identity dimensions.")
         self.projector_tensors = {}
-        expected = {}
         for i, prefix in enumerate(layers):
             for param, shape in (("weight", (self.n_embd_text, width)), ("bias", (self.n_embd_text,))):
-                name = prefix + param
-                expected[name] = shape
-                self.projector_tensors[name] = f"mm.marvin.{i}.{param}"
+                self.projector_tensors[prefix + param] = (f"mm.marvin.{i}.{param}", shape)
             width = self.n_embd_text
         if self.projector_tensors.keys() != {key for key in self.model_tensors if key.startswith(self._projector)}:
             raise ValueError("Marvin projector tensors do not match the configured layers.")
-        self.check_tensor_shapes(expected)
         self.projector_depth = len(layers)
         super().prepare_tensors()
-
-    def check_tensor_shapes(self, expected):
-        for name, shape in expected.items():
-            if name not in self.model_tensors:
-                raise ValueError(f"Missing native Marvin tensor: {name}")
-            actual = tuple(self.model_tensors[name]().shape)
-            if actual != shape:
-                raise ValueError(f"Unexpected native Marvin tensor shape for {name}: {actual}, expected {shape}")
 
     def vision_output_width(self):
         return self.hparams_vision["out_hidden_size"]
@@ -162,7 +153,11 @@ class MarvinVisionModel(MmprojModel):
 
     def modify_tensors(self, data_torch: torch.Tensor, name: str, bid: int | None) -> Iterable[tuple[str, torch.Tensor]]:
         if name.startswith(self._projector):
-            yield self.projector_tensors[name], data_torch
+            new_name, shape = self.projector_tensors[name]
+            actual = tuple(data_torch.shape)
+            if actual != shape:
+                raise ValueError(f"Unexpected native Marvin tensor shape for {name}: {actual}, expected {shape}")
+            yield new_name, data_torch
         else:
             yield from self.modify_vision_tensors(data_torch, name, bid)
 
@@ -241,7 +236,7 @@ class MarvinVerseVisionModel(MarvinVisionModel):
 
     def get_vision_config(self):
         vision = super().get_vision_config()
-        if (vision.get("window_kernel_size") not in (None, [2, 2]) or vision.get("num_channels", 3) != 3
+        if (vision.get("window_kernel_size") != [2, 2] or vision.get("num_channels") != 3
                 or not 0 <= vision["insert_layer_id"] < vision["num_hidden_layers"]
                 or vision["hidden_act"] not in ("gelu", "gelu_pytorch_tanh")
                 or self.global_config.get("mm_vision_projector_config") is not None):
@@ -254,7 +249,7 @@ class MarvinVerseVisionModel(MarvinVisionModel):
     def set_gguf_parameters(self):
         super().set_gguf_parameters()
         self.gguf_writer.add_clip_vision_projector_type(gguf.VisionProjectorType.MINICPMV4_7)
-        self.gguf_writer.add_vision_projector_scale_factor(2)
+        self.gguf_writer.add_vision_projector_scale_factor(self.hparams_vision["window_kernel_size"][0])
         self.gguf_writer.add_vision_wa_layer_indexes([self.hparams_vision["insert_layer_id"]])
         self.gguf_writer.add_vision_attention_layernorm_eps(self.hparams_vision["layer_norm_eps"])
 
