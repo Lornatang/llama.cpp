@@ -69,10 +69,6 @@ class MarvinVisionModel(MmprojModel):
         vision = self.global_config.get("mm_vision_config")
         if not isinstance(vision, dict) or vision.get("model_type") != self.vision_type:
             raise ValueError(f"Marvin requires native {self.vision_type} vision settings.")
-        if (self.global_config.get("image_aspect_ratio") != "dynamic_resolution"
-                or self.global_config.get("mm_patch_merge_type", "flat") != "flat"
-                or self.global_config.get("mm_use_im_start_end") or self.global_config.get("mm_use_im_patch_token")):
-            raise ValueError("Marvin requires dynamic resolution, flat patch merging and plain image placeholders.")
         if type(vision.get("patch_size")) is not int or vision["patch_size"] <= 0:
             raise ValueError("Marvin requires a positive vision patch size.")
         return dict(vision)

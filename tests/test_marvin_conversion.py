@@ -76,7 +76,6 @@ class TestMarvinMuseConversion(unittest.TestCase):
             "hidden_size": 32,
             "mm_hidden_size": 64,
             "mm_projector_type": projector,
-            "image_aspect_ratio": "dynamic_resolution",
             "mm_vision_config": vision,
             "mm_vision_projector_config": {
                 "model_type": "lfm3_vl",
@@ -189,7 +188,7 @@ class TestMarvinMuseConversion(unittest.TestCase):
     def test_rejects_incompatible_config_and_tensors(self):
         for override, tensor_override, error in (
             ({"mm_vision_config": None}, {}, "requires native lfm3_vl_vision"),
-            ({"image_aspect_ratio": "pad"}, {}, "requires dynamic resolution"),
+            ({"mm_vision_config": {"model_type": "lfm3_vl_vision", "patch_size": 0}}, {}, "positive vision patch size"),
             ({}, {"model.mm_projector.2.bias": None}, "projector tensors do not match"),
             ({}, {"model.mm_projector.2.weight": (32, 33)}, "Unexpected native Marvin tensor"),
         ):
@@ -250,7 +249,7 @@ class TestMarvinPackedVisionConversion(unittest.TestCase):
         width = vision.get("out_hidden_size", vision["hidden_size"])
         config = {"architectures": [architecture], "model_type": f"marvin_{variant.lower()}", "hidden_size": 32,
                   "mm_hidden_size": width, "mm_projector_type": f"mlp{depth}x_gelu" if depth else "identity",
-                  "image_aspect_ratio": "dynamic_resolution", "mm_vision_config": vision}
+                  "mm_vision_config": vision}
         (directory / "config.json").write_text(json.dumps(config), encoding="utf-8")
         (directory / "preprocessor_config.json").write_text(json.dumps(processor), encoding="utf-8")
         encoder = "model.vision_tower.vision_tower.encoder."
