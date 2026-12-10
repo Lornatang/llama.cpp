@@ -318,6 +318,8 @@ llama_test_cmd(python3
     WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
     ARGS -m unittest discover -s tests -p test_marvin_conversion.py -v
 )
+llama_build(test-marvin-mmproj.cpp LINK mtmd llama-common)
+set_property(TEST test-marvin-conversion PROPERTY ENVIRONMENT "MARVIN_MMPROJ_TEST=$<TARGET_FILE:test-marvin-mmproj>")
 llama_build_and_test(test-json-schema.cpp  LABEL behavior)
 llama_build_and_test(test-chat-auto-parser.cpp  LABEL behavior  WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
 llama_build_and_test(test-chat-template.cpp  LABEL behavior)
@@ -418,7 +420,6 @@ endif()
 llama_build_and_test(test-mtmd-c-api.c  LABEL behavior  LINK mtmd)
 
 llama_build_and_test(test-mtmd-impl.cpp  LABEL behavior  LINK mtmd llama-common)
-set_property(TEST test-marvin-conversion PROPERTY ENVIRONMENT "MARVIN_MMPROJ_TEST=$<TARGET_FILE:test-mtmd-impl>")
 
 llama_build_and_test(test-mtmd-model.cpp  LABEL "behavior backend"  LINK mtmd)
 

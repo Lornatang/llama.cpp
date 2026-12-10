@@ -1,5 +1,6 @@
 #include "mtmd-graph.h"
 #include "models/models.h"
+#include "models/marvin.h"
 
 #include "ggml.h"
 #include "ggml-cpp.h"
@@ -64,22 +65,6 @@ mtmd_graph::mtmd_graph(const mtmd_graph & parent) :
     // reuse from parent
     ctx0 = parent.ctx0;
     gf   = parent.gf;
-}
-
-ggml_cgraph * mtmd_graph::build_with_projection() {
-    ggml_cgraph * graph = build();
-    if (!model.marvin_projector.empty()) {
-        ggml_tensor * output = ggml_graph_node(graph, -1);
-        for (size_t i = 0; i < model.marvin_projector.size(); ++i) {
-            const auto & [weight, bias] = model.marvin_projector[i];
-            if (i > 0) {
-                output = ggml_gelu_erf(ctx0, output);
-            }
-            output = ggml_add(ctx0, build_mm(weight, output), bias);
-        }
-        ggml_build_forward_expand(graph, output);
-    }
-    return graph;
 }
 
 ggml_tensor * mtmd_graph::build_mm(ggml_tensor * w, ggml_tensor * x) const {
@@ -766,6 +751,16 @@ std::unique_ptr<mtmd_graph> mtmd_get_graph_builder(mtmd_subcontext * ctx, const 
                                                    const mtmd_subctx_encode_params * params) {
     const mtmd_image_f32 & img = imgs.entries[0];
     std::unique_ptr<mtmd_graph> builder;
+
+    if (ctx->model.hparams.is_marvin()) {
+        switch (ctx->model.proj_type) {
+            case PROJECTOR_TYPE_QWEN3VL:     builder = std::make_unique<mtmd_graph_marvin<mtmd_graph_qwen3vl>>(ctx, img); break;
+            case PROJECTOR_TYPE_LFM3VL:      builder = std::make_unique<mtmd_graph_marvin<mtmd_graph_lfm3vl>>(ctx, img); break;
+            case PROJECTOR_TYPE_MINICPMV4_7: builder = std::make_unique<mtmd_graph_marvin<mtmd_graph_minicpmv4_6>>(ctx, img); break;
+            default: break;
+        }
+        return builder;
+    }
 
     switch (ctx->model.proj_type) {
         case PROJECTOR_TYPE_GEMMA3:
