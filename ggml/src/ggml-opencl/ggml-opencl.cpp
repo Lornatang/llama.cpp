@@ -2082,9 +2082,12 @@ static bool ggml_opencl_supports_op(ggml_backend_dev_t dev, const struct ggml_te
             // those (f16-KV / quant-KV) attention layers on the CPU backend.
             // Negative compiler carve-out, same idiom as the Intel DK=512 decline
             // below and the X1E driver-quirk guards.
-            // Q8_0 is not declined: ggml_cl_flash_attn falls back to GPU dequantization.
+            // On A7X, Q8_0 is allowed only where the native kernel is known to work.
+            const bool supports_native_q8_0 = backend_ctx &&
+                ggml_opencl_supports_native_q8_0_fa(
+                    backend_ctx->adreno_gen, backend_ctx->device_name, backend_ctx->adreno_cl_compiler_version);
             if (backend_ctx && backend_ctx->adreno_gen == ADRENO_GPU_GEN::A7X &&
-                (is_f32_f16 || is_f32_q4_0)) {
+                (is_f32_f16 || is_f32_q4_0 || (is_f32_q8_0 && !supports_native_q8_0))) {
                 return false;
             }
 
@@ -2106,8 +2109,8 @@ static bool ggml_opencl_supports_op(ggml_backend_dev_t dev, const struct ggml_te
             // Some compilers for A7x (Adreno 740, compiler E031.41) crashes when
             // building FA kernels with mixed or quant types (f32_f16, f32_q8_0, f32_q4_0)
             // Here we skip all A7x for these kernels to avoid crash
-            if (backend_ctx->adreno_gen == ADRENO_GPU_GEN::A7X &&
-                (is_f32_f16 || is_f32_q4_0)) {
+            if (backend_ctx && backend_ctx->adreno_gen == ADRENO_GPU_GEN::A7X &&
+                (is_f32_f16 || is_f32_q4_0 || (is_f32_q8_0 && !supports_native_q8_0))) {
                 return false;
             }
 

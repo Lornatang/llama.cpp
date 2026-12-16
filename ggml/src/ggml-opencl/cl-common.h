@@ -146,6 +146,15 @@ struct ggml_cl_compiler_version {
     }
 };
 
+static inline bool ggml_opencl_supports_native_q8_0_fa(
+        ADRENO_GPU_GEN adreno_gen,
+        const std::string & device_name,
+        const ggml_cl_compiler_version & compiler_version) {
+    return adreno_gen != ADRENO_GPU_GEN::A7X ||
+        (device_name.find("750") != std::string::npos &&
+         compiler_version.newer_than_or_same(E031, 45, 2, 11));
+}
+
 // cl buffer wrapper
 struct ggml_cl_buffer {
     cl_mem buffer;

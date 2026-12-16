@@ -3737,9 +3737,8 @@ void ggml_cl_flash_attn(ggml_backend_t backend, const ggml_tensor * q, const ggm
     const bool is_f16 = q->type == GGML_TYPE_F16;
     const bool is_mixed = q->type == GGML_TYPE_F32 && k->type == GGML_TYPE_F16 && v->type == GGML_TYPE_F16;
     // Use the uniform F32 kernel on A7X unless the Adreno 750 compiler supports native Q8_0.
-    const bool supports_native_q8_0 = backend_ctx->adreno_gen != ADRENO_GPU_GEN::A7X ||
-        (backend_ctx->device_name.find("750") != std::string::npos &&
-         backend_ctx->adreno_cl_compiler_version.newer_than_or_same(E031, 45, 2, 11));
+    const bool supports_native_q8_0 = ggml_opencl_supports_native_q8_0_fa(
+        backend_ctx->adreno_gen, backend_ctx->device_name, backend_ctx->adreno_cl_compiler_version);
     const bool is_q8_0 = supports_native_q8_0 &&
         q->type == GGML_TYPE_F32 && k->type == GGML_TYPE_Q8_0 && v->type == GGML_TYPE_Q8_0;
     const bool is_q4_0 = q->type == GGML_TYPE_F32 && k->type == GGML_TYPE_Q4_0 && v->type == GGML_TYPE_Q4_0;
