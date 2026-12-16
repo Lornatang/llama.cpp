@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 from safetensors.numpy import save_file
@@ -16,6 +17,17 @@ from safetensors.numpy import save_file
 from conversion import get_model_class
 from conversion.base import gguf
 from conversion.marvin import MarvinMuseVisionModel
+
+
+def read_gguf(path):
+    reader = gguf.GGUFReader(path)
+    summary = SimpleNamespace(
+        fields={name: field.contents() for name, field in reader.fields.items()},
+        field_types={name: field.types for name, field in reader.fields.items()},
+        tensors={tensor.name: tensor.tensor_type for tensor in reader.tensors},
+    )
+    del reader
+    return summary
 
 
 class TestMarvinTextConversion(unittest.TestCase):
@@ -169,10 +181,10 @@ class TestMarvinMuseConversion(unittest.TestCase):
                 directory = Path(tmp)
                 self.make_checkpoint(directory, projector=projector)
                 output = self.convert(directory, outtype)
-                reader = gguf.GGUFReader(output)
-                self.assertEqual(reader.fields["clip.vision.projector_type"].contents(), "lfm3vl")
-                self.assertEqual(reader.fields["clip.vision.spatial_merge_size"].contents(), 2)
-                tensors = {tensor.name: tensor.tensor_type for tensor in reader.tensors}
+                summary = read_gguf(output)
+                self.assertEqual(summary.fields["clip.vision.projector_type"], "lfm3vl")
+                self.assertEqual(summary.fields["clip.vision.spatial_merge_size"], 2)
+                tensors = summary.tensors
                 for name in ("mm.0.weight", "mm.2.weight", "mm.marvin.0.weight", "v.blk.0.attn_q.weight"):
                     self.assertEqual(tensors[name], matrix_type)
                 self.assertEqual("mm.marvin.1.weight" in tensors, projector == "mlp2x_gelu")
@@ -180,7 +192,7 @@ class TestMarvinMuseConversion(unittest.TestCase):
                 self.assertEqual(tensors["v.patch_embd.weight.1"], gguf.GGMLQuantizationType.F16)
                 self.assertEqual(tensors["v.blk.1.conv2d_spatial.weight"], gguf.GGMLQuantizationType.F32)
                 for key in ("image_mean", "image_std"):
-                    self.assertEqual(reader.fields[f"clip.vision.{key}"].types, [gguf.GGUFValueType.ARRAY, gguf.GGUFValueType.FLOAT32])
+                    self.assertEqual(summary.field_types[f"clip.vision.{key}"], [gguf.GGUFValueType.ARRAY, gguf.GGUFValueType.FLOAT32])
                 if runtime := os.environ.get("MARVIN_MMPROJ_TEST"):
                     run = subprocess.run([runtime, "--marvin-mmproj", str(output)], capture_output=True, text=True)
                     self.assertEqual(run.returncode, 0, run.stderr[-4000:])
@@ -209,9 +221,9 @@ class TestMarvinPackedVisionConversion(unittest.TestCase):
                 self.make_checkpoint(directory, variant, architecture, depth)
                 output = directory / "mmproj.gguf"
                 get_model_class(architecture, mmproj=True)(directory, gguf.LlamaFileType.ALL_F32, output).write()
-                reader = gguf.GGUFReader(output)
-                self.assertEqual(reader.fields["clip.vision.projector_type"].contents(), projector_type)
-                self.assertEqual(reader.fields["clip.vision.marvin_projector_layers"].contents(), depth)
+                summary = read_gguf(output)
+                self.assertEqual(summary.fields["clip.vision.projector_type"], projector_type)
+                self.assertEqual(summary.fields["clip.vision.marvin_projector_layers"], depth)
                 if runtime := os.environ.get("MARVIN_MMPROJ_TEST"):
                     run = subprocess.run([runtime, "--marvin-mmproj", str(output)], capture_output=True, text=True)
                     self.assertEqual(run.returncode, 0, run.stderr[-4000:])
