@@ -24,9 +24,9 @@ from .qwen import Qwen3_5TextModel, Qwen3Model
 from .qwen3vl import Qwen3VLVisionModel
 
 
-@ModelBase.register("MarvinMuseForConditionalGeneration", "MarvinSparkForConditionalGeneration")
-class MarvinQwen3TextModel(Qwen3Model):
-    """Export the Qwen3 language tower shared by Marvin Muse and Spark."""
+@ModelBase.register("MarvinSparkForConditionalGeneration")
+class MarvinSparkTextModel(Qwen3Model):
+    """Export the MNN-Pocket language tower from Marvin Spark."""
 
     model_arch = gguf.MODEL_ARCH.QWEN3
 
@@ -47,9 +47,9 @@ class MarvinQwen3TextModel(Qwen3Model):
         return super().get_vocab_base_pre(tokenizer)
 
 
-@ModelBase.register("MarvinVerseForConditionalGeneration")
-class MarvinVerseTextModel(Qwen3_5TextModel):
-    """Export the Qwen3.5 language tower from Marvin Verse."""
+@ModelBase.register("MarvinMuseForConditionalGeneration", "MarvinVerseForConditionalGeneration")
+class MarvinQwen35TextModel(Qwen3_5TextModel):
+    """Export the Qwen3.5 language tower from Marvin Muse or Verse."""
 
     model_arch = gguf.MODEL_ARCH.QWEN35
     supports_mtp_export = False
@@ -202,7 +202,7 @@ class MarvinMuseVisionModel(MarvinVisionModel, LFM3VLVisionMixin):
 
 @ModelBase.register("MarvinSparkForConditionalGeneration")
 class MarvinSparkVisionModel(MarvinVisionModel, Qwen3VLVisionModel):
-    """Reuse the Qwen3.5 vision tower through the Qwen3-VL tensor mapping."""
+    """Export Spark's Qwen3.5 Vision Small tower with the shared GGUF vision tensor mapping."""
 
     vision_type = "qwen3_5_vision"
     processor_type = "MarvinSparkImageProcessorFast"
