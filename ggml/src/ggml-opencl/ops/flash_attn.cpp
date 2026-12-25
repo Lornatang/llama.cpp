@@ -4501,11 +4501,7 @@ void ggml_cl_flash_attn(ggml_backend_t backend, const ggml_tensor * q, const ggm
 
     const bool is_f16 = q->type == GGML_TYPE_F16;
     const bool is_mixed = q->type == GGML_TYPE_F32 && k->type == GGML_TYPE_F16 && v->type == GGML_TYPE_F16;
-    // Use the uniform F32 kernel on A7X unless the Adreno 750 compiler supports native Q8_0.
-    const bool supports_native_q8_0 = ggml_opencl_supports_native_q8_0_fa(
-        backend_ctx->adreno_gen, backend_ctx->device_name, backend_ctx->adreno_cl_compiler_version);
-    const bool is_q8_0 = supports_native_q8_0 &&
-        q->type == GGML_TYPE_F32 && k->type == GGML_TYPE_Q8_0 && v->type == GGML_TYPE_Q8_0;
+    const bool is_q8_0 = q->type == GGML_TYPE_F32 && k->type == GGML_TYPE_Q8_0 && v->type == GGML_TYPE_Q8_0;
     const bool is_q4_0 = q->type == GGML_TYPE_F32 && k->type == GGML_TYPE_Q4_0 && v->type == GGML_TYPE_Q4_0;
 
     const std::pair<int, int> dk_dv = {d_head_q, d_head_v};

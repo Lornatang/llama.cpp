@@ -2405,13 +2405,6 @@ static bool ggml_opencl_supports_op(ggml_backend_dev_t dev, const struct ggml_te
                                      v->type == GGML_TYPE_Q4_0 && op->type == GGML_TYPE_F32 &&
                                      dk % 32 == 0 && dv % 32 == 0;
 
-            // On A7X, Q8_0 is allowed only where the native kernel is known to work.
-            if (backend_ctx && backend_ctx->adreno_gen == ADRENO_GPU_GEN::A7X && is_f32_q8_0 &&
-                !ggml_opencl_supports_native_q8_0_fa(
-                    backend_ctx->adreno_gen, backend_ctx->device_name, backend_ctx->adreno_cl_compiler_version)) {
-                return false;
-            }
-
             // Asymmetric KV: host-dequants both sides to F32, uses f32 kernel.
             auto is_kv_type_ok = [](ggml_type t) {
                 return t == GGML_TYPE_F16 || t == GGML_TYPE_F32 ||
