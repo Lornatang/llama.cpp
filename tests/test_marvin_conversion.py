@@ -34,7 +34,7 @@ class TestMarvinTextConversion(unittest.TestCase):
     """Check architecture dispatch and keep vision weights out of text exports."""
 
     def test_dispatch(self):
-        for variant, arch in (("Muse", gguf.MODEL_ARCH.QWEN3), ("Spark", gguf.MODEL_ARCH.QWEN3), ("Verse", gguf.MODEL_ARCH.QWEN35)):
+        for variant, arch in (("Muse", gguf.MODEL_ARCH.QWEN35), ("Spark", gguf.MODEL_ARCH.QWEN3), ("Verse", gguf.MODEL_ARCH.QWEN35)):
             with self.subTest(variant=variant):
                 model = get_model_class(f"Marvin{variant}ForConditionalGeneration")
                 self.assertEqual(model.model_arch, arch)
